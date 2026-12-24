@@ -10,3 +10,12 @@
 @keyframes levels{from{height:3px}to{height:13px}}
 @media(max-width:760px){.hud .cue{display:none}.hud .meter{min-width:15px;flex:1;margin-left:auto}#amp{min-width:86px;font-size:10px}}
 @media(max-width:760px){.hud .cue{display:block;font-size:0}.hud .cue:after{content:"SCROLL ↓";font-size:9px}.hud .meter{margin-left:0}}@media(max-width:350px){.hud{gap:6px}.hud .cue:after{content:"↓"}}
+.amp-slot:not([style*="width"]),.amp-dock:empty{display:none}
+.amp-dock{position:fixed;z-index:20;right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));padding:4px;background:#d6d5cf;border:2px solid #171717;box-shadow:inset 2px 2px #fff,inset -2px -2px #888,3px 3px #171717}
+.amp-dock #amp{margin:0;height:30px;cursor:pointer}
+.amp-dock #amp:focus-visible{outline:3px solid #1740b6;outline-offset:3px}
+.amp-dock #amp:after{inset:-7px}
+@media(max-width:760px){.amp-dock{right:10px;bottom:calc(10px + env(safe-area-inset-bottom))}.amp-dock #amp{min-width:80px}}
+@media print{.amp-dock{display:none}}
+@media(min-width:761px){footer#contact{padding-bottom:max(72px,5vw)}}
+@media(max-width:760px){footer#contact{padding-bottom:78px}}

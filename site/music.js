@@ -56,7 +56,32 @@ for(const event of ['click','touchend','keydown'])document.addEventListener(even
 for(const event of ['play','pause','ended','volumechange','visibilitychange','close'])document.addEventListener(event,sync,true)
 for(const event of ['pageshow'])window.addEventListener(event,sync,{passive:true})
 new MutationObserver(sync).observe(document.querySelector('dialog'),{childList:true,subtree:true,attributes:true,attributeFilter:['open']})
+const hud=btn.parentElement
+const slot=document.createElement('span')
+slot.className='amp-slot'
+btn.before(slot)
+const dock=document.createElement('div')
+dock.className='amp-dock'
+document.body.append(dock)
+function placePlayer(){
+ const bounds=hud.getBoundingClientRect()
+ const floating=bounds.bottom<innerHeight-6||bounds.bottom>innerHeight+6
+ if(floating===dock.contains(btn))return
+ const focused=document.activeElement===btn
+ if(floating){
+   slot.style.width=btn.offsetWidth+'px'
+   dock.append(btn)
+ }else{
+   slot.after(btn)
+   slot.style.width=''
+ }
+ if(focused)btn.focus({preventScroll:true})
+}
+for(const event of ['scroll','resize','pageshow'])window.addEventListener(event,placePlayer,{passive:true})
+new ResizeObserver(placePlayer).observe(hud)
+placePlayer()
 requestAnimationFrame(sync)
 })()
+
 
 
