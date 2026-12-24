@@ -1,61 +1,69 @@
 (()=>{
 const btn=document.querySelector('#amp'), label=btn.querySelector('span')
-let ctx,gain,source,enabled=true,loading=false,active=false,failed=false
+const track=document.createElement('audio')
+track.id='soundtrack'
+track.loop=true
+track.preload='none'
+track.src='media/atmosphere.mp3'
+document.body.append(track)
+let enabled=true, playing=false, pending=false, blocked=false, leaving=false, generation=0
 try{enabled=localStorage.getItem('psMusic')!=='muted'}catch{}
 function eligible(){
- return !document.hidden && !document.querySelector('dialog[open]') && !Array.from(document.querySelectorAll('video')).some(v=>!v.paused&&!v.ended&&!(v.id==='sample'&&v.muted))
+ return enabled&&!leaving&&!document.hidden&&!document.querySelector('dialog[open]')&&
+ !Array.from(document.querySelectorAll('video')).some(v=>!v.paused&&!v.ended&&!(v.id==='sample'&&v.muted))
 }
-function sync(){
- const home=eligible()
- if(enabled&&home&&!ctx&&!failed)start()
- const ready=enabled&&ctx?.state==='running'
- const allowed=!!(ready&&source&&home)
- btn.setAttribute('aria-pressed',String(!!ready))
- btn.setAttribute('aria-label',ready?'Mute homepage music':'Play homepage music')
- label.textContent=failed?'↻ RETRY':ready?'Ⅱ MUTE':'▶ MUSIC'
- btn.classList.toggle('playing',allowed)
- if(!source||allowed===active)return
- active=allowed
- gain.gain.cancelScheduledValues(ctx.currentTime)
- gain.gain.setValueAtTime(0,ctx.currentTime)
- if(active){
-   source.connect(gain)
-   gain.gain.linearRampToValueAtTime(.52,ctx.currentTime+.35)
- }else source.disconnect()
+function render(){
+ const on=playing&&!track.paused&&eligible()
+ btn.classList.toggle('playing',on)
+ btn.setAttribute('aria-pressed',String(on))
+ btn.setAttribute('aria-label',on||pending?'Mute homepage music':'Play homepage music')
+ label.textContent=on?'Ⅱ MUTE':pending?'LOAD…':track.error?'↻ RETRY':'▶ MUSIC'
 }
-async function start(){
- try{
- if(!ctx){
- ctx=new (window.AudioContext||window.webkitAudioContext)()
- ctx.onstatechange=sync
+function sync(gesture=false){
+ if(!eligible()){
+   generation++
+   pending=playing=false
+   track.pause()
+   render()
+   return
  }
- if(ctx.state!=='running')ctx.resume().catch(sync)
- if(!source&&!loading){
- loading=true
- const response=await fetch('media/atmosphere.mp4')
- if(!response.ok)throw Error('Music unavailable')
- const buffer=await ctx.decodeAudioData(await response.arrayBuffer())
- gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination)
- source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;source.start()
- loading=false
- }
- }catch(e){enabled=loading=false;failed=true;console.error(e)}
- sync()
+ if(playing&&!track.paused||!gesture&&(blocked||pending||track.error))return
+ if(track.error)track.load()
+ const ticket=++generation
+ pending=true
+ blocked=false
+ const attempt=track.play()
+ render()
+ attempt.catch(()=>{
+   if(ticket!==generation)return
+   pending=playing=false
+   blocked=true
+   render()
+ })
 }
+track.onplaying=()=>{
+ if(!eligible()){sync();return}
+ if(track.paused)return
+ blocked=pending=false
+ playing=true
+ render()
+}
+track.onpause=()=>{if(track.paused){playing=pending=false;render()}}
+track.onerror=()=>{pending=playing=false;render()}
 btn.onclick=()=>{
- enabled=!(enabled&&ctx?.state==='running')
- failed=false
+ enabled=!(enabled&&(playing||pending)&&!track.paused)
  try{localStorage.setItem('psMusic',enabled?'on':'muted')}catch{}
- if(enabled)start()
- sync()
+ sync(true)
 }
 function unlock(e){
- if(enabled&&ctx?.state!=='running'&&!btn.contains(e.target)&&eligible())start()
+ if(!btn.contains(e.target)&&!e.target.closest('[data-case],[data-movie],dialog')&&eligible()&&(!playing||track.paused))sync(true)
 }
-for(const event of ['click','touchend','keydown'])document.addEventListener(event,unlock,{passive:true})
-for(const event of ['play','pause','ended','volumechange','visibilitychange','close'])document.addEventListener(event,sync,true)
-for(const event of ['pageshow'])window.addEventListener(event,sync,{passive:true})
-new MutationObserver(sync).observe(document.querySelector('dialog'),{childList:true,subtree:true,attributes:true,attributeFilter:['open']})
+for(const event of ['click','touchend','keydown','pointerup'])document.addEventListener(event,unlock,{passive:true})
+for(const event of ['play','pause','ended','volumechange'])document.addEventListener(event,e=>{if(e.target.tagName==='VIDEO')sync()},true)
+document.addEventListener('visibilitychange',()=>sync())
+window.addEventListener('pagehide',()=>{leaving=true;sync()})
+window.addEventListener('pageshow',()=>{leaving=false;sync()})
+new MutationObserver(()=>sync()).observe(document.querySelector('dialog'),{childList:true,subtree:true,attributes:true,attributeFilter:['open']})
 const hud=btn.parentElement
 const slot=document.createElement('span')
 slot.className='amp-slot'
@@ -80,8 +88,9 @@ function placePlayer(){
 for(const event of ['scroll','resize','pageshow'])window.addEventListener(event,placePlayer,{passive:true})
 new ResizeObserver(placePlayer).observe(hud)
 placePlayer()
-requestAnimationFrame(sync)
+sync()
 })()
+
 
 
 
