@@ -1,10 +1,9 @@
 (()=>{
-const btn=document.querySelector('#amp'), label=btn.querySelector('span'), studio=document.querySelector('#studio')
+const btn=document.querySelector('#amp'), label=btn.querySelector('span')
 let ctx,gain,source,enabled=true,loading=false,active=false,failed=false
 try{enabled=localStorage.getItem('psMusic')!=='muted'}catch{}
 function eligible(){
- const r=studio.getBoundingClientRect()
- return r.top<innerHeight/2 && r.bottom>=innerHeight-2 && !document.hidden && !document.querySelector('dialog[open]') && !Array.from(document.querySelectorAll('video')).some(v=>!v.paused&&!v.ended)
+ return !document.hidden && !document.querySelector('dialog[open]') && !Array.from(document.querySelectorAll('video')).some(v=>!v.paused&&!v.ended&&!(v.id==='sample'&&v.muted))
 }
 function sync(){
  const home=eligible()
@@ -54,8 +53,10 @@ function unlock(e){
  if(enabled&&ctx?.state!=='running'&&!btn.contains(e.target)&&eligible())start()
 }
 for(const event of ['click','touchend','keydown'])document.addEventListener(event,unlock,{passive:true})
-for(const event of ['play','pause','ended','visibilitychange','close'])document.addEventListener(event,sync,true)
-for(const event of ['resize','scroll','pageshow'])window.addEventListener(event,sync,{passive:true})
-new MutationObserver(sync).observe(document.querySelector('dialog'),{attributes:true,attributeFilter:['open']})
+for(const event of ['play','pause','ended','volumechange','visibilitychange','close'])document.addEventListener(event,sync,true)
+for(const event of ['pageshow'])window.addEventListener(event,sync,{passive:true})
+new MutationObserver(sync).observe(document.querySelector('dialog'),{childList:true,subtree:true,attributes:true,attributeFilter:['open']})
 requestAnimationFrame(sync)
 })()
+
+
