@@ -48,7 +48,14 @@ track.onplaying=()=>{
  playing=true
  render()
 }
-track.onpause=()=>{if(track.paused){playing=pending=false;render()}}
+track.onpause=()=>{
+ if(!track.paused)return
+ const restart=playing&&eligible()&&(track.currentTime<.1||track.ended)
+ playing=pending=false
+ render()
+ if(restart)sync()
+}
+track.onended=()=>{if(track.paused&&eligible())sync()}
 track.onerror=()=>{pending=playing=false;render()}
 btn.onclick=()=>{
  enabled=!(enabled&&(playing||pending)&&!track.paused)
@@ -90,6 +97,7 @@ new ResizeObserver(placePlayer).observe(hud)
 placePlayer()
 sync()
 })()
+
 
 
 
